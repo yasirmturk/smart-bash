@@ -1,6 +1,6 @@
 # Local monitoring
 
-Smart Bash can send anonymous numeric usage measurements to a local Grafana/Loki stack. The event contains output byte counts, rough token estimates, and the mode (`raw`, `short`, `summary`, or `fallback`); it does not contain commands or their output.
+Smart Bash can send anonymous usage measurements to a local Grafana/Loki stack. Events include the mode (`raw`, `short`, `summary`, or `fallback`), a coarse command category (`build`, `test`, `git`, `file-read`, `file-write`, or `other`), exit status, stdout/stderr byte counts, and rough token estimates. The category is inferred locally from the command's first executable. Events never include the command text, paths, or output content.
 
 Token estimates use UTF-8 bytes divided by four. They are not tokenizer counts or actual agent context usage. Context-window panels compare estimated output reduction against a configurable context size; they do not measure context occupancy, full sessions, or model-request tokens.
 
@@ -48,7 +48,7 @@ If Loki is unavailable, command execution continues and a warning is written to 
 
 The dashboard offers 1-day, 7-day, and 30-day ranges. It starts at 7 days. Metrics begin only after telemetry is enabled and the MCP server reconnects; prior command history cannot be reconstructed. Loki data is retained in its named volume unless that volume is deleted.
 
-Total and per-interval savings percentages use `100 × total saved / total original`, weighted by output size. Percentages are undefined when original output is zero. The main chart shows estimated saved tokens per client and interval on a logarithmic scale, so large outputs do not flatten smaller values. Zero values cannot be shown on a log scale; gaps are connected for readability. It is not a cumulative token count or continuous observation. The percentage chart leaves idle buckets empty.
+Total output savings uses `100 × total saved / total original`, weighted by output size. The percentage is undefined when original output is zero. The main chart shows estimated saved tokens per client and interval on a logarithmic scale, so large outputs do not flatten smaller values. Zero values cannot be shown on a log scale; gaps are connected for readability. It is not a cumulative token count or continuous observation. The raw-output chart shows raw-mode calls per client with smooth curves bridging gaps for readability; no counts are imputed. Raw output does not contribute estimated savings. Top and bottom panels list the three command categories with the most and fewest estimated tokens saved, without displaying the amounts; raw calls are excluded. Historical events without a category are grouped as **Unknown**.
 
 Set the **Context window size (tokens)** textbox to the model's context limit. The panels show average estimated output reduction per call as a percentage of that configured size, and cumulative reductions as context-window equivalents over the selected period. These are comparisons, not counts of sessions or context windows actually saved.
 

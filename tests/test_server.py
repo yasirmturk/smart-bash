@@ -128,13 +128,39 @@ class ExecuteTests(unittest.TestCase):
             self.assertEqual(record.call_args.args, (
                 "[Raw Output Requested]\nhello", "[Raw Output Requested]\nhello", "raw"
             ))
+            self.assertEqual(record.call_args.kwargs, {
+                "command_category": "other",
+                "exit_code": 0,
+                "stdout_bytes": 5,
+                "stderr_bytes": 0,
+            })
             server.execute_local_bash("printf hello")
             self.assertEqual(record.call_args.args, (
                 "hello", "SUMMARY:hello", "short"
             ))
+            self.assertEqual(record.call_args.kwargs, {
+                "command_category": "other",
+                "exit_code": 0,
+                "stdout_bytes": 5,
+                "stderr_bytes": 0,
+            })
 
 
 class TelemetryTests(unittest.TestCase):
+    def test_command_category_is_allowlisted(self):
+        examples = {
+            "git status": "git",
+            "npm run build": "build",
+            "python -m pytest": "test",
+            "cat README.md": "file-read",
+            "mv before after": "file-write",
+            "python -c 'print(1)'": "other",
+            "python -c 'unterminated": "other",
+        }
+        for command, expected in examples.items():
+            with self.subTest(command=command):
+                self.assertEqual(server.command_category(command), expected)
+
     def test_reads_opt_in_configuration_and_environment_override(self):
         with tempfile.TemporaryDirectory() as directory:
             config = os.path.join(directory, "smart-bash")
@@ -149,20 +175,25 @@ class TelemetryTests(unittest.TestCase):
     def test_sends_counts_without_text(self):
         with mock.patch("server.SMART_BASH_LOKI_URL", "http://localhost:3100"):
             with mock.patch("server.urllib.request.urlopen", return_value=mock.MagicMock()) as urlopen:
-                server.record_usage("private content", "short", "summary")
+                server.record_usage("private content", "short", "summary", "build", 1, 15, 0)
         request = urlopen.call_args.args[0]
         data = json.loads(request.data)
         event = json.loads(data["streams"][0]["values"][0][1])
         self.assertNotIn("private content", request.data.decode())
+        self.assertNotIn("command", event)
         self.assertEqual(event["original_bytes"], 15)
         self.assertEqual(event["returned_tokens_estimate"], 1.25)
         self.assertEqual(event["saved_tokens_estimate"], 2.5)
+        self.assertEqual(event["command_category"], "build")
+        self.assertEqual(event["exit_code"], 1)
+        self.assertEqual(event["stdout_bytes"], 15)
+        self.assertEqual(event["stderr_bytes"], 0)
 
     def test_client_attribution(self):
         with mock.patch("server.SMART_BASH_LOKI_URL", "http://localhost:3100"):
             with mock.patch("server.SMART_BASH_CLIENT", "claude"):
                 with mock.patch("server.urllib.request.urlopen", return_value=mock.MagicMock()) as urlopen:
-                    server.record_usage("original", "returned", "raw")
+                    server.record_usage("original", "returned", "raw", "git", 0, 8, 0)
         data = json.loads(urlopen.call_args.args[0].data)
         self.assertEqual(data["streams"][0]["stream"], {"app": "smart-bash", "client": "claude"})
 
@@ -170,13 +201,13 @@ class TelemetryTests(unittest.TestCase):
         with mock.patch("server.SMART_BASH_LOKI_URL", "http://localhost:3100"):
             with mock.patch("server.urllib.request.urlopen", side_effect=OSError):
                 with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
-                    server.record_usage("large", "small", "summary")
+                    server.record_usage("large", "small", "summary", "other", 0, 5, 0)
         self.assertIn("telemetry unavailable", stderr.getvalue())
 
     def test_no_telemetry_when_disabled(self):
         with mock.patch("server.SMART_BASH_LOKI_URL", ""):
             with mock.patch("server.urllib.request.urlopen") as urlopen:
-                server.record_usage("raw", "summary", "summary")
+                server.record_usage("raw", "summary", "summary", "other", 0, 3, 0)
         urlopen.assert_not_called()
 
 

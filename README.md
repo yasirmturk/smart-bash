@@ -76,7 +76,9 @@ Reconnect the server in your MCP client. You can omit the model settings if you 
 
 Ask your assistant to run a shell command with `execute_local_bash`. By default, output shorter than 300 characters is returned as-is; longer output is summarized. If the model is unavailable, Smart Bash returns a labeled fallback with up to 1,000 characters of the original output.
 
-Use `return_raw=True` when you need the original command output rather than a summary—for example, for diffs, JSON, or tables. It skips the model, but still combines stdout and stderr, trims surrounding whitespace, and adds a marker, so it is not byte-for-byte output.
+Leave `return_raw` unset for routine commands, including builds, tests, diagnostics, JSON, and tables. Short output is already returned directly. Filter or aggregate large results inside the command when you only need a few fields.
+
+Use `return_raw=True` only for a narrowly scoped read whose text must be parsed exactly or used verbatim, or when original output is explicitly requested. Do not bundle that read with verbose builds or diagnostics. Raw mode skips the model, but still combines stdout and stderr, trims surrounding whitespace, and adds a marker, so it is not byte-for-byte output.
 
 The tool also accepts `cwd` to choose a working directory and `timeout` in milliseconds (default 120,000; maximum 600,000).
 
