@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
@@ -33,11 +34,23 @@ def loki_url() -> str:
 SMART_BASH_LOKI_URL = loki_url()
 SMART_BASH_CLIENT = os.environ.get("SMART_BASH_CLIENT", "unknown").strip() or "unknown"
 
-def command_category(command: str) -> str:
+def command_tokens(command: str) -> list[str]:
     try:
-        tokens = shlex.split(command)
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        return list(lexer)
     except ValueError:
-        return "other"
+        return []
+
+def command_executable(command: str) -> str:
+    tokens = command_tokens(command)
+    if not tokens or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", tokens[0]):
+        return "unknown"
+    return Path(tokens[0]).name or "unknown"
+
+def command_category(command: str) -> str:
+    tokens = command_tokens(command)
     if not tokens:
         return "other"
 
@@ -86,6 +99,7 @@ def record_usage(
     exit_code: int,
     stdout_bytes: int,
     stderr_bytes: int,
+    executable: str = "unknown",
 ) -> None:
     if not SMART_BASH_LOKI_URL:
         return
@@ -94,6 +108,7 @@ def record_usage(
     event = {
         "mode": mode,
         "command_category": command_category,
+        "executable": executable,
         "exit_code": exit_code,
         "stdout_bytes": stdout_bytes,
         "stderr_bytes": stderr_bytes,
@@ -172,6 +187,7 @@ def execute_local_bash(command: str, cwd: str = ".", return_raw: bool = False, t
         status = f"ERROR: Command exited with status {result.returncode}.\n" if result.returncode else ""
         telemetry_metadata = {
             "command_category": command_category(command),
+            "executable": command_executable(command),
             "exit_code": result.returncode,
             "stdout_bytes": len(result.stdout.encode("utf-8")),
             "stderr_bytes": len(result.stderr.encode("utf-8")),

@@ -10,132 +10,82 @@
     "refresh_intervals": ["30s", "1m", "5m"]
   },
   "refresh": "1m",
-  "templating": {
-    "list": [
-      {
-        "type": "query",
-        "name": "client",
-        "label": "Client",
-        "datasource": { "type": "loki", "uid": "smart-bash-loki" },
-        "query": "label_values({app=\"smart-bash\"}, client)",
-        "definition": "label_values({app=\"smart-bash\"}, client)",
-        "refresh": 2,
-        "staticOptions": [{ "text": "unknown", "value": "unknown" }],
-        "staticOptionsOrder": "after",
-        "includeAll": true,
-        "allValue": ".*",
-        "multi": true,
-        "current": { "text": "All", "value": "$__all" },
-        "options": []
-      },
-      {
-        "type": "textbox",
-        "name": "context_window_tokens",
-        "label": "Context window size (tokens)",
-        "query": "200000",
-        "current": { "text": "200000", "value": "200000" },
-        "options": [],
-        "hide": 0
-      }
-    ]
-  },
+  "templating": { "list": [] },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Original tokens (estimated)",
       "description": "Original output for non-raw calls only; raw-mode output is excluded from token savings calculations.",
-      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": { "textMode": "value" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap original_tokens_estimate | __error__=\"\" [$__range]))" }]
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | unwrap original_tokens_estimate | __error__=\"\" [$__range]))" }]
     },
     {
       "id": 2,
       "type": "stat",
       "title": "Returned tokens (estimated)",
       "description": "Returned output for non-raw calls only; raw-mode output is excluded from token savings calculations.",
-      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": { "textMode": "value" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap returned_tokens_estimate | __error__=\"\" [$__range]))" }]
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | unwrap returned_tokens_estimate | __error__=\"\" [$__range]))" }]
     },
     {
       "id": 3,
       "type": "stat",
       "title": "Saved tokens (estimated)",
       "description": "Estimated output reduction for non-raw calls only.",
-      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": { "textMode": "value" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range]))" }]
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range]))" }]
     },
     {
       "id": 4,
       "type": "stat",
       "title": "Recorded commands",
-      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 21 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
       "options": { "textMode": "value" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" [$__range]))" }]
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(count_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" [$__range]))" }]
     },
     {
       "id": 5,
       "type": "timeseries",
       "title": "Saved tokens over time by client (estimated, log scale)",
       "description": "Estimated saved tokens per client and time bucket, excluding raw-mode calls. The logarithmic axis keeps large outputs from flattening smaller values; zero and negative buckets are omitted. Smooth curves connect gaps for readability and do not imply continuous measurements.",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 5 },
+      "gridPos": { "h": 8, "w": 18, "x": 6, "y": 5 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true, "scaleDistribution": { "type": "log", "log": 10 } } }, "overrides": [] },
       "options": {
         "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
         "tooltip": { "mode": "multi", "sort": "desc" }
       },
-      "targets": [{ "refId": "A", "legendFormat": "{{client}}", "expr": "sum by (client) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__interval])) > 0" }]
-    },
-    {
-      "id": 8,
-      "type": "stat",
-      "title": "Average per-call reduction (% of context window, estimated)",
-      "description": "Average estimated tool-output tokens removed per non-raw call, divided by the configured context window size. Raw calls are excluded. This is not actual context occupancy or model token usage.",
-      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 13 },
-      "datasource": { "type": "loki", "uid": "smart-bash-loki" },
-      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 3 }, "overrides": [] },
-      "options": { "textMode": "value" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])) / sum(count_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" [$__range])) / ${context_window_tokens} * 100" }]
-    },
-    {
-      "id": 9,
-      "type": "stat",
-      "title": "Cumulative context-window equivalents (estimated)",
-      "description": "Estimated output tokens removed by non-raw calls across the selected range divided by the configured context window size. Raw calls are excluded. This cumulative equivalent is not the number of actual context windows saved.",
-      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 13 },
-      "datasource": { "type": "loki", "uid": "smart-bash-loki" },
-      "fieldConfig": { "defaults": { "unit": "short", "decimals": 3 }, "overrides": [] },
-      "options": { "textMode": "value" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])) / ${context_window_tokens}" }]
+      "targets": [{ "refId": "A", "legendFormat": "{{client}}", "expr": "sum by (client) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__interval])) > 0" }]
     },
     {
       "id": 10,
       "type": "stat",
       "title": "Total output savings (%)",
       "description": "100 × estimated saved tokens / original output for non-raw calls. Weighted by output size, not an average of call percentages. Raw calls are excluded; no data when original output is zero.",
-      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 18 },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 5 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "percent", "decimals": 2 }, "overrides": [] },
       "options": { "textMode": "value" },
-      "targets": [{ "refId": "A", "queryType": "instant", "expr": "100 * sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])) / (sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | unwrap original_tokens_estimate | __error__=\"\" [$__range])) > 0)" }]
+      "targets": [{ "refId": "A", "queryType": "instant", "expr": "100 * sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])) / (sum(sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | unwrap original_tokens_estimate | __error__=\"\" [$__range])) > 0)" }]
     },
     {
       "id": 12,
       "type": "timeseries",
       "title": "Raw output calls over time by client",
       "description": "Count of commands returned in raw mode per interval. Smooth curves bridge gaps for readability; no counts are imputed. Raw calls do not contribute estimated savings.",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 23 },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 13 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "lineWidth": 2, "showPoints": "never", "spanNulls": true } }, "overrides": [] },
       "options": {
@@ -145,51 +95,49 @@
       "targets": [{
         "refId": "A",
         "legendFormat": "{{client}} - Raw calls",
-        "expr": "sum by (client) (count_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode=\"raw\" [$__interval]))"
+        "expr": "sum by (client) (count_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode=\"raw\" [$__interval]))"
       }]
     },
     {
       "id": 13,
-      "type": "stat",
-      "title": "Top 3 savings categories",
-      "description": "The three command categories with the most estimated tokens saved over the selected range. Raw calls are excluded; only category names are shown. Historical events without a category appear as Unknown.",
-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 31 },
+      "type": "table",
+      "title": "Top 3 savings by category and command",
+      "description": "The three category and first-executable pairs with the most estimated tokens saved. Raw calls are excluded; historical executables may be not recorded.",
+      "gridPos": { "h": 6, "w": 9, "x": 6, "y": 21 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
-      "options": {
-        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
-        "orientation": "vertical",
-        "textMode": "name",
-        "colorMode": "none",
-        "graphMode": "none"
-      },
+      "options": { "showHeader": false },
+      "transformations": [
+        { "id": "seriesToRows", "options": {} },
+        { "id": "sortBy", "options": { "sort": [{ "field": "Value #A", "desc": true }] } },
+        { "id": "organize", "options": { "excludeByName": { "Time": true, "Value": true, "Value #A": true } } }
+      ],
       "targets": [{
         "refId": "A",
-        "legendFormat": "{{command_category}}",
+        "legendFormat": "{{command_category}} / {{executable}}",
         "queryType": "instant",
-        "expr": "topk(3, sum by (command_category) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | label_format command_category=\"{{ if .command_category }}{{ .command_category }}{{ else }}unknown{{ end }}\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])))"
+        "expr": "topk(3, sum by (command_category, executable) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | label_format command_category=\"{{ if eq .command_category \\\"test\\\" }}testing{{ else if or (eq .command_category \\\"unknown\\\") (not .command_category) }}other{{ else }}{{ .command_category }}{{ end }}\", executable=\"{{ if .executable }}{{ .executable }}{{ else }}not recorded{{ end }}\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])))"
       }]
     },
     {
       "id": 14,
-      "type": "stat",
-      "title": "Bottom 3 savings categories",
-      "description": "The three command categories with the fewest estimated tokens saved over the selected range. Raw calls are excluded; only category names are shown. Historical events without a category appear as Unknown.",
-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 31 },
+      "type": "table",
+      "title": "Bottom 3 savings by category and command",
+      "description": "The three category and first-executable pairs with the fewest estimated tokens saved. Raw calls are excluded; historical executables may be not recorded.",
+      "gridPos": { "h": 6, "w": 9, "x": 15, "y": 21 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
-      "options": {
-        "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" },
-        "orientation": "vertical",
-        "textMode": "name",
-        "colorMode": "none",
-        "graphMode": "none"
-      },
+      "options": { "showHeader": false },
+      "transformations": [
+        { "id": "seriesToRows", "options": {} },
+        { "id": "sortBy", "options": { "sort": [{ "field": "Value #A", "desc": false }] } },
+        { "id": "organize", "options": { "excludeByName": { "Time": true, "Value": true, "Value #A": true } } }
+      ],
       "targets": [{
         "refId": "A",
-        "legendFormat": "{{command_category}}",
+        "legendFormat": "{{command_category}} / {{executable}}",
         "queryType": "instant",
-        "expr": "bottomk(3, sum by (command_category) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode!=\"raw\" | label_format command_category=\"{{ if .command_category }}{{ .command_category }}{{ else }}unknown{{ end }}\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])))"
+        "expr": "bottomk(3, sum by (command_category, executable) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode!=\"raw\" | label_format command_category=\"{{ if eq .command_category \\\"test\\\" }}testing{{ else if or (eq .command_category \\\"unknown\\\") (not .command_category) }}other{{ else }}{{ .command_category }}{{ end }}\", executable=\"{{ if .executable }}{{ .executable }}{{ else }}not recorded{{ end }}\" | unwrap saved_tokens_estimate | __error__=\"\" [$__range])))"
       }]
     },
     {
@@ -197,14 +145,14 @@
       "type": "timeseries",
       "title": "Summary attempts by model",
       "description": "Successful summaries and fallbacks per interval, grouped by configured model. Historical attempts without a model are assumed to use qwen-local.",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 37 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 27 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short", "decimals": 0, "custom": { "drawStyle": "bars", "showPoints": "never" } }, "overrides": [] },
       "options": { "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
       "targets": [{
         "refId": "A",
         "legendFormat": "{{model}} - {{mode}}",
-        "expr": "sum by (model, mode) (count_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode=~\"summary|fallback\" | label_format model=\"{{ if .summary_model }}{{ .summary_model }}{{ else }}qwen-local{{ end }}\" [$__interval]))"
+        "expr": "sum by (model, mode) (count_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode=~\"summary|fallback\" | label_format model=\"{{ if .summary_model }}{{ .summary_model }}{{ else }}qwen-local{{ end }}\" [$__interval]))"
       }]
     },
     {
@@ -212,14 +160,14 @@
       "type": "timeseries",
       "title": "Summary savings by model (estimated)",
       "description": "Estimated output reduction per interval for successful summaries, grouped by configured model. Historical summaries without a model are assumed to use qwen-local.",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 37 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 27 },
       "datasource": { "type": "loki", "uid": "smart-bash-loki" },
       "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "showPoints": "never" } }, "overrides": [] },
       "options": { "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
       "targets": [{
         "refId": "A",
         "legendFormat": "{{model}}",
-        "expr": "sum by (model) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | client=~\"${client:regex}\" | json | mode=\"summary\" | label_format model=\"{{ if .summary_model }}{{ .summary_model }}{{ else }}qwen-local{{ end }}\" | unwrap saved_tokens_estimate | __error__=\"\" [$__interval]))"
+        "expr": "sum by (model) (sum_over_time({app=\"smart-bash\"} | label_format client=\"{{ if .client }}{{ .client }}{{ else }}unknown{{ end }}\" | json | mode=\"summary\" | label_format model=\"{{ if .summary_model }}{{ .summary_model }}{{ else }}qwen-local{{ end }}\" | unwrap saved_tokens_estimate | __error__=\"\" [$__interval]))"
       }]
     }
   ]
