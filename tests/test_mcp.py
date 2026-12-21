@@ -28,3 +28,9 @@ class MCPIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertFalse(result.is_error)
                 self.assertIn("mcp-ready", result.content[0].text)
+                result = await session.call_tool(
+                    "execute_local_bash",
+                    {"command": "printf 'mcp-ready'"},
+                )
+                self.assertFalse(result.is_error)
+                self.assertEqual(result.content[0].text, "mcp-ready")
