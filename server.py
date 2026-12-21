@@ -103,6 +103,8 @@ def record_usage(
         "returned_tokens_estimate": returned_bytes / 4,
         "saved_tokens_estimate": (original_bytes - returned_bytes) / 4,
     }
+    if mode in {"summary", "fallback"}:
+        event["summary_model"] = LOCAL_LLM_MODEL
     payload = json.dumps({
         "streams": [{
             "stream": {"app": "smart-bash", "client": SMART_BASH_CLIENT},

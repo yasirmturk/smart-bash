@@ -88,7 +88,7 @@ Smart Bash runs commands with your user permissions; it is **not a sandbox**. Re
 
 ## Monitoring
 
-The optional dashboard shows rough token and context-window savings estimates, not actual model token counts or agent context usage. See **[MONITORING.md](MONITORING.md)** for local Docker or Podman setup.
+Run `docker compose up -d` or `podman compose up -d` from this directory to start Grafana and Loki together. Smart Bash stays on the host. The optional dashboard shows rough token and context-window savings estimates, not actual model token counts or agent context usage. See **[MONITORING.md](MONITORING.md)** to enable telemetry.
 
 ## Contributing
 

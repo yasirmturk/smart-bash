@@ -197,6 +197,20 @@ class TelemetryTests(unittest.TestCase):
         data = json.loads(urlopen.call_args.args[0].data)
         self.assertEqual(data["streams"][0]["stream"], {"app": "smart-bash", "client": "claude"})
 
+    def test_model_only_recorded_for_summary_attempts(self):
+        with mock.patch("server.SMART_BASH_LOKI_URL", "http://localhost:3100"):
+            with mock.patch("server.LOCAL_LLM_MODEL", "bonsai-local"):
+                with mock.patch("server.urllib.request.urlopen", return_value=mock.MagicMock()) as urlopen:
+                    for mode in ("summary", "fallback", "short", "raw"):
+                        with self.subTest(mode=mode):
+                            server.record_usage("original", "returned", mode, "other", 0, 8, 0)
+                            data = json.loads(urlopen.call_args.args[0].data)
+                            event = json.loads(data["streams"][0]["values"][0][1])
+                            if mode in ("summary", "fallback"):
+                                self.assertEqual(event["summary_model"], "bonsai-local")
+                            else:
+                                self.assertNotIn("summary_model", event)
+
     def test_failure_does_not_break_command(self):
         with mock.patch("server.SMART_BASH_LOKI_URL", "http://localhost:3100"):
             with mock.patch("server.urllib.request.urlopen", side_effect=OSError):

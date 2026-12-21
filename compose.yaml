@@ -1,3 +1,5 @@
+name: smart-bash
+
 services:
   loki:
     image: docker.io/grafana/loki:3.5.7
@@ -10,7 +12,7 @@ services:
       - "127.0.0.1:3100:3100"
     volumes:
       - loki-data:/loki
-      - ./loki.yaml:/etc/loki/config.yaml:ro
+      - ./monitoring/loki.yaml:/etc/loki/config.yaml:ro
     restart: unless-stopped
 
   grafana:
@@ -28,9 +30,11 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
       - grafana-data:/var/lib/grafana
-      - ./grafana:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana:/etc/grafana/provisioning:ro
     restart: unless-stopped
 
 volumes:
   loki-data:
+    name: smart-bash-loki-data
   grafana-data:
+    name: smart-bash-grafana-data
