@@ -40,6 +40,13 @@ class SummarizeTests(unittest.TestCase):
         payload = json.loads(req.data)
         self.assertIn("cmd", payload["messages"][1]["content"])
         self.assertNotIn("a" * 8001, payload["messages"][1]["content"])
+        self.assertIn("Output truncated to the first 8000 characters.", payload["messages"][1]["content"])
+
+    def test_exact_limit_is_not_marked_truncated(self):
+        with mock.patch("server.urllib.request.urlopen", return_value=fake_response("summary")) as urlopen:
+            server.summarize_with_local_llm("cmd", "a" * 8000)
+        payload = json.loads(urlopen.call_args.args[0].data)
+        self.assertNotIn("Output truncated", payload["messages"][1]["content"])
 
     def test_llm_failure_falls_back_to_truncated_raw(self):
         with mock.patch("server.urllib.request.urlopen", side_effect=TimeoutError()):
