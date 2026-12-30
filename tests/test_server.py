@@ -40,6 +40,13 @@ class SummarizeTests(unittest.TestCase):
         payload = json.loads(req.data)
         self.assertIn("cmd", payload["messages"][1]["content"])
         self.assertNotIn("a" * 8001, payload["messages"][1]["content"])
+        self.assertIn("Output truncated to the first 8000 characters.", payload["messages"][1]["content"])
+
+    def test_exact_limit_is_not_marked_truncated(self):
+        with mock.patch("server.urllib.request.urlopen", return_value=fake_response("summary")) as urlopen:
+            server.summarize_with_local_llm("cmd", "a" * 8000)
+        payload = json.loads(urlopen.call_args.args[0].data)
+        self.assertNotIn("Output truncated", payload["messages"][1]["content"])
 
     def test_llm_failure_falls_back_to_truncated_raw(self):
         with mock.patch("server.urllib.request.urlopen", side_effect=TimeoutError()):
@@ -130,6 +137,7 @@ class ExecuteTests(unittest.TestCase):
             ))
             self.assertEqual(record.call_args.kwargs, {
                 "command_category": "other",
+                "executable": "printf",
                 "exit_code": 0,
                 "stdout_bytes": 5,
                 "stderr_bytes": 0,
@@ -140,6 +148,7 @@ class ExecuteTests(unittest.TestCase):
             ))
             self.assertEqual(record.call_args.kwargs, {
                 "command_category": "other",
+                "executable": "printf",
                 "exit_code": 0,
                 "stdout_bytes": 5,
                 "stderr_bytes": 0,
@@ -147,12 +156,30 @@ class ExecuteTests(unittest.TestCase):
 
 
 class TelemetryTests(unittest.TestCase):
+    def test_command_executable_only_records_static_first_name(self):
+        examples = {
+            "ls -la | sed -n 1p": "ls",
+            "ls|sed -n 1p": "ls",
+            "/usr/bin/git status": "git",
+            "python -m pytest": "python",
+            "printf secret-argument": "printf",
+            "TOKEN=secret ls": "unknown",
+            "$COMMAND secret": "unknown",
+            "$(secret) arg": "unknown",
+            "": "unknown",
+            "python -c 'unterminated": "unknown",
+        }
+        for command, expected in examples.items():
+            with self.subTest(command=command):
+                self.assertEqual(server.command_executable(command), expected)
+
     def test_command_category_is_allowlisted(self):
         examples = {
             "git status": "git",
             "npm run build": "build",
             "python -m pytest": "test",
             "cat README.md": "file-read",
+            "ls|sed -n 1p": "file-read",
             "mv before after": "file-write",
             "python -c 'print(1)'": "other",
             "python -c 'unterminated": "other",
@@ -175,7 +202,7 @@ class TelemetryTests(unittest.TestCase):
     def test_sends_counts_without_text(self):
         with mock.patch("server.SMART_BASH_LOKI_URL", "http://localhost:3100"):
             with mock.patch("server.urllib.request.urlopen", return_value=mock.MagicMock()) as urlopen:
-                server.record_usage("private content", "short", "summary", "build", 1, 15, 0)
+                server.record_usage("private content", "short", "summary", "build", 1, 15, 0, executable="make")
         request = urlopen.call_args.args[0]
         data = json.loads(request.data)
         event = json.loads(data["streams"][0]["values"][0][1])
@@ -185,6 +212,7 @@ class TelemetryTests(unittest.TestCase):
         self.assertEqual(event["returned_tokens_estimate"], 1.25)
         self.assertEqual(event["saved_tokens_estimate"], 2.5)
         self.assertEqual(event["command_category"], "build")
+        self.assertEqual(event["executable"], "make")
         self.assertEqual(event["exit_code"], 1)
         self.assertEqual(event["stdout_bytes"], 15)
         self.assertEqual(event["stderr_bytes"], 0)
