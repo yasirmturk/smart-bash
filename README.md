@@ -13,7 +13,7 @@ Smart Bash is a small MCP server that runs shell commands and summarizes long ou
 
 - Python 3.10 or later and pip
 - Claude Code, GitHub Copilot CLI or desktop app, or another MCP client
-- Optionally, [llama.cpp](https://github.com/ggml-org/llama.cpp) for local summaries
+- Optionally, a local or OpenAI-compatible model endpoint for summaries
 
 Short output and `return_raw=True` work without a language model.
 
@@ -26,17 +26,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-### Optional: run a local model
-
-On macOS with Homebrew:
-
-```sh
-brew install llama.cpp
-llama-server -hf Qwen/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M \
-  --host 127.0.0.1 --port 9931 -c 8192
-```
-
-On first run, llama.cpp downloads the quantized Qwen2.5-Coder 7B model. Keep the server running while using Smart Bash. Other llama.cpp installation options are in its [README](https://github.com/ggml-org/llama.cpp).
+For optional local llama.cpp setup or a hosted model, see [LOCAL-LLM.md](LOCAL-LLM.md).
 
 ## Connect your MCP client
 
@@ -70,7 +60,7 @@ claude mcp add smart-bash --scope user \
 }
 ```
 
-Reconnect the server in your MCP client. You can omit the model settings if you only need short output or raw mode.
+Reconnect the server in your MCP client. The example uses the local model defaults; replace them for another provider as described in [LOCAL-LLM.md](LOCAL-LLM.md). You can omit model settings if you only need short output or raw mode.
 
 ## Use it
 
