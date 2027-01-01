@@ -30,37 +30,54 @@ For optional local llama.cpp setup or a hosted model, see [LOCAL-LLM.md](LOCAL-L
 
 ## Connect your MCP client
 
-Use absolute paths to the Python executable and `server.py`.
+**You don't start the server yourself.** It talks over stdio: your MCP client launches `server.py` when a session starts and stops it afterwards. Running it by hand only waits for input. (A local model server, if you use one, is separate and must be started by you.)
 
-**Claude Code** — run this from the project directory:
+All clients take the same entry. Only the config file differs:
 
-```sh
-claude mcp add smart-bash --scope user \
-  -e LOCAL_LLM_URL=http://127.0.0.1:9931/v1/chat/completions \
-  -e LOCAL_LLM_MODEL=qwen-local \
-  -- "$(pwd)/.venv/bin/python" "$(pwd)/server.py"
-```
+| Client | Config file | `SMART_BASH_CLIENT` |
+|---|---|---|
+| Claude Code | `~/.claude.json` | `claude` |
+| GitHub Copilot CLI and desktop app | `~/.copilot/mcp-config.json` | `copilot` |
+| OMP | `~/.omp/agent/mcp.json` | `omp` |
 
-**GitHub Copilot CLI and desktop app** — both use the same MCP configuration. Add this entry to `~/.copilot/mcp-config.json`, replacing `/absolute/path/to/smart-bash` with the project directory:
+Merge this into the file's `mcpServers` object, keeping other entries. Use absolute paths, and set `SMART_BASH_CLIENT` from the table (it labels [monitoring](MONITORING.md) data):
 
 ```json
 {
   "mcpServers": {
     "smart-bash": {
-      "type": "local",
-      "tools": ["*"],
+      "type": "stdio",
       "command": "/absolute/path/to/smart-bash/.venv/bin/python",
       "args": ["/absolute/path/to/smart-bash/server.py"],
       "env": {
         "LOCAL_LLM_URL": "http://127.0.0.1:9931/v1/chat/completions",
-        "LOCAL_LLM_MODEL": "qwen-local"
+        "LOCAL_LLM_MODEL": "qwen-local",
+        "SMART_BASH_CLIENT": "claude"
       }
     }
   }
 }
 ```
 
-Reconnect the server in your MCP client. The example uses the local model defaults; replace them for another provider as described in [LOCAL-LLM.md](LOCAL-LLM.md). You can omit model settings if you only need short output or raw mode.
+Claude Code and Copilot can also add it from the command line. Run from the project directory:
+
+```sh
+# Claude Code
+claude mcp add smart-bash --scope user \
+  -e LOCAL_LLM_URL=http://127.0.0.1:9931/v1/chat/completions \
+  -e LOCAL_LLM_MODEL=qwen-local \
+  -e SMART_BASH_CLIENT=claude \
+  -- "$(pwd)/.venv/bin/python" "$(pwd)/server.py"
+
+# GitHub Copilot CLI
+copilot mcp add smart-bash \
+  --env LOCAL_LLM_URL=http://127.0.0.1:9931/v1/chat/completions \
+  --env LOCAL_LLM_MODEL=qwen-local \
+  --env SMART_BASH_CLIENT=copilot \
+  -- "$(pwd)/.venv/bin/python" "$(pwd)/server.py"
+```
+
+Then restart the client or reconnect the server, and check that `execute_local_bash` is listed (`/mcp` in the CLI clients). The model settings are the local defaults; see [LOCAL-LLM.md](LOCAL-LLM.md) for other providers, or omit them if you only need short output or raw mode.
 
 ## Use it
 
